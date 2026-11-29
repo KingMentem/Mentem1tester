@@ -1,0 +1,15 @@
+<resources>
+    <string name="app_name">جرس التحدي</string>
+    <string name="app_subtitle">نظام جرس سريع للأسئلة بين فريقين</string>
+    <string name="role_referee_title">أنا الحكم — إنشاء غرفة</string>
+    <string name="role_referee_desc">تحكّم في النقاط، راقب الجرس، وأدِر الفريقين</string>
+    <string name="role_player_title">أنا لاعب — دخول غرفة</string>
+    <string name="role_player_desc">اختر فريقك واضغط الجرس للإجابة أولاً</string>
+    <string name="role_practice_title">تجربة الجرس والصوت</string>
+    <string name="team_red_default">الفريق الأحمر</string>
+    <string name="team_blue_default">الفريق الأزرق</string>
+    <string name="buzzer_ready">جاهز — اضغط للإجابة</string>
+    <string name="buzzer_answering">دورك الآن! جاوب</string>
+    <string name="buzzer_cooldown">انتظر قبل المحاولة مجدداً</string>
+    <string name="buzzer_locked">مغلق — لاعب آخر يجيب</string>
+</resources>
