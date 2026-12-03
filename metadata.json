@@ -1,5 +1,5 @@
 {
-  "name": "جرس التحدي",
+  "name": "Mentem Vs",
   "description": "تطبيق جرس مسابقات سريع وبدون تسجيل دخول لربط الحكم وفريقين على الشبكة المحلية مع مؤقت إجابة 5 ثوانٍ وعقوبة انتظار 3 ثوانٍ وحساب نقاط الفرق ومساهمات اللاعبين.",
   "requestFramePermissions": [],
   "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]

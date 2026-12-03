@@ -1,0 +1,1045 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover" />
+<title>منتم vs — جرس اللاعب</title>
+<style>
+  :root {
+    --bg: #070B14;
+    --surface: #0F172A;
+    --surface2: #1E293B;
+    --border: rgba(255,255,255,0.09);
+    --text: #F8FAFC;
+    --muted: #94A3B8;
+    --primary: #38BDF8;
+    --good: #10B981;
+    --warn: #F59E0B;
+    --bad: #EF4444;
+    --ready: #334155;
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; user-select: none; }
+  html, body {
+    margin: 0; padding: 0; height: 100%; overflow: hidden;
+    background: var(--bg); color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Tahoma, Arial, sans-serif;
+  }
+  input, button { font-family: inherit; }
+  .app {
+    display: flex; flex-direction: column; height: 100dvh; max-width: 540px;
+    margin: 0 auto; padding: env(safe-area-inset-top, 12px) 16px env(safe-area-inset-bottom, 14px);
+    gap: 10px;
+  }
+  .hidden { display: none !important; }
+  .card {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: 20px; padding: 18px;
+  }
+  .title { font-size: 24px; font-weight: 800; margin: 0 0 6px; text-align: center; }
+  .subtitle { font-size: 13px; color: var(--muted); text-align: center; margin: 0 0 14px; }
+  .field-label { display: block; font-size: 13px; color: var(--muted); margin: 10px 0 6px; font-weight: 600; }
+  .input {
+    width: 100%; background: var(--surface2); color: var(--text);
+    border: 1px solid var(--border); border-radius: 14px;
+    padding: 13px 14px; font-size: 16px; outline: none;
+  }
+  .input:focus { border-color: var(--primary); }
+  .input-code {
+    direction: ltr; unicode-bidi: isolate; text-align: center;
+    font-size: 26px; font-weight: 800; letter-spacing: 5px;
+    font-variant-numeric: tabular-nums;
+  }
+  .btn {
+    width: 100%; border: 0; border-radius: 14px; padding: 14px 16px;
+    font-size: 16px; font-weight: 800; cursor: pointer;
+    background: var(--primary); color: #04121E; margin-top: 14px;
+    min-height: 48px; transition: transform .1s ease, opacity .15s ease;
+  }
+  .btn:active { transform: scale(0.97); }
+  .btn:disabled { opacity: 0.45; cursor: not-allowed; }
+  .btn-ghost {
+    background: var(--surface2); color: var(--text); border: 1px solid var(--border);
+    padding: 10px 14px; font-size: 13px; margin-top: 0; width: auto; min-height: 40px;
+  }
+  .err {
+    margin-top: 10px; padding: 10px 12px; border-radius: 12px;
+    background: rgba(239,68,68,0.14); border: 1px solid rgba(239,68,68,0.4);
+    color: #FCA5A5; font-size: 13px; text-align: center;
+  }
+  .info-banner {
+    margin-top: 10px; padding: 10px 12px; border-radius: 12px;
+    background: rgba(56,189,248,0.12); border: 1px solid rgba(56,189,248,0.35);
+    color: #BAE6FD; font-size: 13px; text-align: center;
+  }
+  .teams-grid {
+    display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 10px;
+  }
+  .team-btn {
+    border: 2px solid transparent; border-radius: 16px; padding: 14px 10px;
+    background: var(--surface2); color: var(--text); cursor: pointer;
+    display: flex; flex-direction: column; align-items: center; gap: 4px;
+    min-height: 64px; font-weight: 800; font-size: 15px;
+  }
+  .team-count { font-size: 12px; color: var(--muted); font-weight: 600; }
+
+  /* Active player screen: zero scrolling */
+  .topbar {
+    display: flex; align-items: center; justify-content: space-between;
+    gap: 8px; flex-shrink: 0;
+  }
+  .room-pill {
+    font-size: 14px; font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  .status-chips { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
+  .chip {
+    display: inline-flex; align-items: center; gap: 6px;
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: 999px; padding: 5px 10px; font-size: 12px; font-weight: 700;
+  }
+  .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--good); }
+  .dot.warn { background: var(--warn); }
+  .dot.bad { background: var(--bad); }
+  .mult-chip { background: rgba(245,158,11,0.18); color: #FCD34D; border-color: rgba(245,158,11,0.4); }
+
+  .scores-strip {
+    display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; flex-shrink: 0;
+  }
+  .score-chip {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: 14px; padding: 6px 12px; display: flex; align-items: center; gap: 8px;
+    font-size: 13px; font-weight: 700; min-width: 0;
+  }
+  .score-dot { width: 10px; height: 10px; border-radius: 50%; flex-shrink: 0; }
+  .score-val { font-weight: 900; font-variant-numeric: tabular-nums; direction: ltr; unicode-bidi: isolate; }
+
+  .buzzer-wrap {
+    flex: 1; min-height: 0; display: flex; flex-direction: column;
+    align-items: center; justify-content: center; gap: 10px;
+  }
+  .play-banner {
+    margin-top: 0; padding: 8px 10px; border-radius: 12px; flex-shrink: 0;
+    background: rgba(245,158,11,0.14); border: 1px solid rgba(245,158,11,0.45);
+    color: #FDE68A; font-size: 13px; text-align: center;
+  }
+  .buzzer-btn {
+    width: 100%; height: 100%; max-height: 380px; min-height: 180px;
+    border: 3px solid rgba(255,255,255,0.14); border-radius: 34px;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    gap: 10px; color: #FFFFFF; cursor: pointer; touch-action: none;
+    user-select: none; -webkit-user-select: none; -webkit-touch-callout: none;
+    background: linear-gradient(160deg, #334155 0%, #1E293B 100%);
+    transition: transform 90ms ease-out, background-color 140ms ease, border-color 140ms ease;
+    padding: 18px; text-align: center;
+  }
+  .buzzer-btn.pressed { transform: scale(0.96); }
+  .buzzer-btn.state-ready { background: linear-gradient(160deg, #2563EB 0%, #1D4ED8 100%); border-color: rgba(147,197,253,0.45); }
+  .buzzer-btn.state-steal { background: linear-gradient(160deg, #D97706 0%, #B45309 100%); border-color: rgba(253,224,71,0.55); }
+  .buzzer-btn.state-pending { background: linear-gradient(160deg, #0284C7 0%, #0369A1 100%); border-color: rgba(125,211,252,0.55); }
+  .buzzer-btn.state-answering { background: linear-gradient(160deg, #10B981 0%, #059669 100%); border-color: rgba(167,243,208,0.7); }
+  .buzzer-btn.state-locked { background: linear-gradient(160deg, #7F1D1D 0%, #450A0A 100%); border-color: rgba(252,165,165,0.35); }
+  .buzzer-main { font-size: 30px; font-weight: 900; line-height: 1.15; }
+  .buzzer-sub { font-size: 14px; font-weight: 600; opacity: 0.92; }
+
+  .bottombar {
+    display: flex; align-items: center; justify-content: space-between;
+    gap: 8px; flex-shrink: 0; padding-top: 2px;
+  }
+  .player-badge {
+    display: flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 700;
+    min-width: 0; overflow: hidden;
+  }
+  .ltr { direction: ltr; unicode-bidi: isolate; }
+</style>
+</head>
+<body>
+<div class="app">
+  <!-- JOIN VIEW -->
+  <div id="joinView" class="card" style="margin:auto 0;">
+    <h1 class="title">منتم vs</h1>
+    <p class="subtitle">اكتب كود الغرفة واسمك وادخل علطول</p>
+
+    <div id="stepCode">
+      <label class="field-label" for="codeInput">كود الغرفة (6 أرقام)</label>
+      <input id="codeInput" class="input input-code" type="tel" inputmode="numeric" maxlength="6" placeholder="000000" autocomplete="off" />
+
+      <label class="field-label" for="nameInput">اسمك</label>
+      <input id="nameInput" class="input" type="text" maxlength="24" placeholder="مثال: أحمد" autocomplete="nickname" />
+
+      <button id="checkBtn" class="btn" type="button">دخول</button>
+    </div>
+
+    <div id="stepTeam" class="hidden">
+      <div id="roomInfoHeader" class="subtitle" style="margin-bottom:8px;font-weight:800;color:#F8FAFC;"></div>
+      <div id="teamsGrid" class="teams-grid"></div>
+      <button id="soloJoinBtn" class="btn hidden" type="button">يلا نلعب</button>
+      <button id="backCodeBtn" class="btn btn-ghost" style="width:100%;margin-top:10px;" type="button">تغيير الكود</button>
+    </div>
+
+    <div id="joinStatus" class="info-banner hidden"></div>
+    <div id="joinError" class="err hidden"></div>
+  </div>
+
+  <!-- BUZZER VIEW -->
+  <div id="playView" class="hidden" style="display:flex;flex-direction:column;height:100%;gap:10px;">
+    <div class="topbar">
+      <div id="roomTitle" class="room-pill">غرفة المسابقة</div>
+      <div class="status-chips">
+        <span id="multBadge" class="chip mult-chip hidden">x2</span>
+        <span class="chip">
+          <span id="connDot" class="dot"></span>
+          <span id="pingLabel" class="ltr">-- ms</span>
+        </span>
+      </div>
+    </div>
+
+    <div id="playBanner" class="play-banner hidden"></div>
+    <div id="scoresStrip" class="scores-strip"></div>
+
+    <div class="buzzer-wrap">
+      <button id="buzzerBtn" class="buzzer-btn state-locked" type="button" aria-label="جرس الإجابة">
+        <span id="buzzerMain" class="buzzer-main">في الانتظار</span>
+        <span id="buzzerSub" class="buzzer-sub"></span>
+      </button>
+    </div>
+
+    <div class="bottombar">
+      <div class="player-badge">
+        <span id="myTeamDot" class="score-dot"></span>
+        <span id="myNameLabel">لاعب</span>
+        <span id="myTeamLabel" style="color:var(--muted);"></span>
+      </div>
+      <div style="display:flex;gap:6px;">
+        <button id="switchTeamBtn" class="btn btn-ghost hidden" type="button">غيّر الفريق</button>
+        <button id="leaveBtn" class="btn btn-ghost" type="button">خروج</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+(function() {
+  var TEAM_COLORS = {
+    RED: "#FF3B5C",
+    BLUE: "#2B8CFF",
+    GREEN: "#10B981",
+    YELLOW: "#FBBF24",
+    PURPLE: "#A855F7",
+    ORANGE: "#F97316"
+  };
+
+  var DENIED_AR = {
+    BAD_CODE: "الكود غلط",
+    NO_ROOM: "مفيش غرفة بالكود ده",
+    LOCKED: "محاولات كتير غلط — استنى شوية",
+    FULL: "الغرفة اكتملت",
+    KICKED: "الحكم استبعدك من الغرفة",
+    SERVER_FULL: "السيرفر زحمة دلوقتي، جرّب تاني",
+    ROOM_CLOSED: "الحكم قفل الغرفة"
+  };
+
+  var joinView = document.getElementById("joinView");
+  var playView = document.getElementById("playView");
+  var stepCode = document.getElementById("stepCode");
+  var stepTeam = document.getElementById("stepTeam");
+  var codeInput = document.getElementById("codeInput");
+  var nameInput = document.getElementById("nameInput");
+  var checkBtn = document.getElementById("checkBtn");
+  var roomInfoHeader = document.getElementById("roomInfoHeader");
+  var teamsGrid = document.getElementById("teamsGrid");
+  var soloJoinBtn = document.getElementById("soloJoinBtn");
+  var backCodeBtn = document.getElementById("backCodeBtn");
+  var joinStatus = document.getElementById("joinStatus");
+  var joinError = document.getElementById("joinError");
+
+  var roomTitle = document.getElementById("roomTitle");
+  var multBadge = document.getElementById("multBadge");
+  var connDot = document.getElementById("connDot");
+  var pingLabel = document.getElementById("pingLabel");
+  var scoresStrip = document.getElementById("scoresStrip");
+  var playBanner = document.getElementById("playBanner");
+  var buzzerBtn = document.getElementById("buzzerBtn");
+  var buzzerMain = document.getElementById("buzzerMain");
+  var buzzerSub = document.getElementById("buzzerSub");
+  var myTeamDot = document.getElementById("myTeamDot");
+  var myNameLabel = document.getElementById("myNameLabel");
+  var myTeamLabel = document.getElementById("myTeamLabel");
+  var switchTeamBtn = document.getElementById("switchTeamBtn");
+  var leaveBtn = document.getElementById("leaveBtn");
+
+  var params = new URLSearchParams(window.location.search);
+  var playerId = localStorage.getItem("mentem_pid");
+  if (!playerId) {
+    playerId = "w_" + Math.random().toString(36).slice(2, 10) + Date.now().toString(36);
+    localStorage.setItem("mentem_pid", playerId);
+  }
+  nameInput.value = localStorage.getItem("mentem_name") || "";
+
+  var pathDigits = window.location.pathname.replace(/[^0-9]/g, "");
+  var initialCode = (params.get("code") || (pathDigits.length === 6 ? pathDigits : "")).slice(0, 6);
+  if (initialCode) {
+    codeInput.value = initialCode;
+  }
+
+  var ws = null;
+  var joined = false;
+  var hostOffline = false;
+  var pendingBuzz = false;
+  var currentRoomInfo = null;
+  var currentState = null;
+  var lastEpoch = -1;
+  var lastSeq = -1;
+  var selectedCode = initialCode;
+  var selectedTeam = "RED";
+  var syncOffsetNs = 0;
+  var hasSync = false;
+  var bestRttNs = Number.MAX_SAFE_INTEGER;
+  var syncIdSeq = 1;
+  var watchdogTimer = null;
+  var renderTickTimer = null;
+  var lastMsgAt = 0;
+  var lastPingAt = 0;
+  var lastSyncAt = 0;
+  var stateReceivedAtMs = 0;
+  var wakeupTimer = null;
+  var reconnectTimer = null;
+  var manuallyLeft = false;
+  var wakeSentinel = null;
+  var wakeActive = false;
+  var bannerTimer = null;
+  var lastTouchAt = performance.now();
+  var ignorePressUntil = 0;
+  var pressAnimUntil = 0;
+  var wasAnswering = false;
+  var audioCtx = null;
+
+  function nanoNow() {
+    return Math.round(performance.now() * 1000000);
+  }
+
+  function wsUrl() {
+    var relayParam = params.get("relay") || params.get("server");
+    if (relayParam) {
+      var clean = relayParam;
+      while (clean.endsWith("/")) clean = clean.slice(0, -1);
+      clean = clean.replace(/^https:\/\//i, "wss://").replace(/^http:\/\//i, "ws://");
+      if (!/^wss?:\/\//i.test(clean)) {
+        clean = "wss://" + clean;
+      }
+      if (!clean.endsWith("/ws")) {
+        clean = clean + "/ws";
+      }
+      return clean;
+    }
+    var proto = window.location.protocol === "https:" ? "wss://" : "ws://";
+    return proto + window.location.host + "/ws";
+  }
+
+  function showError(msg) {
+    joinError.textContent = msg;
+    joinError.classList.remove("hidden");
+  }
+
+  function clearError() {
+    joinError.classList.add("hidden");
+  }
+
+  function showStatus(msg) {
+    if (!msg) {
+      joinStatus.classList.add("hidden");
+      return;
+    }
+    joinStatus.textContent = msg;
+    joinStatus.classList.remove("hidden");
+  }
+
+  function sendJson(obj) {
+    if (ws && ws.readyState === 1) {
+      ws.send(JSON.stringify(obj));
+      return true;
+    }
+    return false;
+  }
+
+  function ensureAudio() {
+    try {
+      if (!audioCtx) {
+        var C = window.AudioContext || window.webkitAudioContext;
+        if (C) audioCtx = new C();
+      }
+      if (audioCtx && audioCtx.state === "suspended") {
+        audioCtx.resume().catch(function() {});
+      }
+    } catch (e) {}
+  }
+
+  function playAnswerChime() {
+    try {
+      ensureAudio();
+      if (!audioCtx) return;
+      var t = audioCtx.currentTime;
+      var o = audioCtx.createOscillator();
+      var g = audioCtx.createGain();
+      o.type = "triangle";
+      o.frequency.setValueAtTime(880, t);
+      o.frequency.setValueAtTime(1318, t + 0.11);
+      g.gain.setValueAtTime(0.001, t);
+      g.gain.linearRampToValueAtTime(0.5, t + 0.01);
+      g.gain.exponentialRampToValueAtTime(0.001, t + 0.34);
+      o.connect(g);
+      g.connect(audioCtx.destination);
+      o.start(t);
+      o.stop(t + 0.36);
+    } catch (e) {}
+  }
+
+  function showAwakeHint() {
+    if (!joined) return;
+    clearTimeout(bannerTimer);
+    playBanner.textContent = "الإعدادات ← العرض والسطوع ← القفل التلقائي ← مطلقاً";
+    playBanner.classList.remove("hidden");
+  }
+
+  function hideAwakeHint() {
+    if (playBanner.textContent.indexOf("القفل التلقائي") >= 0) {
+      playBanner.classList.add("hidden");
+    }
+  }
+
+  function flashBanner(msg) {
+    playBanner.textContent = msg;
+    playBanner.classList.remove("hidden");
+    clearTimeout(bannerTimer);
+    bannerTimer = setTimeout(function() {
+      playBanner.classList.add("hidden");
+    }, 2200);
+  }
+
+  function keepAwake() {
+    try {
+      if (!navigator.wakeLock || !navigator.wakeLock.request) {
+        wakeActive = false;
+        showAwakeHint();
+        return;
+      }
+      navigator.wakeLock.request("screen").then(function(sentinel) {
+        wakeSentinel = sentinel;
+        wakeActive = true;
+        hideAwakeHint();
+        sentinel.addEventListener("release", function() {
+          wakeActive = false;
+        });
+      }).catch(function() {
+        wakeActive = false;
+        showAwakeHint();
+      });
+    } catch (e) {
+      wakeActive = false;
+      showAwakeHint();
+    }
+  }
+
+  function releaseWakeLock() {
+    try {
+      if (wakeSentinel) wakeSentinel.release();
+    } catch (e) {}
+    wakeSentinel = null;
+    wakeActive = false;
+  }
+
+  function scheduleReconnect() {
+    if (!joined || manuallyLeft || reconnectTimer) return;
+    connDot.className = "dot warn";
+    pingLabel.textContent = "إعادة اتصال";
+    reconnectTimer = setTimeout(function() {
+      reconnectTimer = null;
+      ensureSocket(function() {
+        sendJson({
+          type: "JOIN",
+          code: selectedCode,
+          playerId: playerId,
+          name: nameInput.value.trim() || "لاعب",
+          team: selectedTeam
+        });
+      });
+    }, 1200);
+  }
+
+  function ensureSocket(onOpenAction) {
+    if (ws && ws.readyState === 1) {
+      onOpenAction();
+      return;
+    }
+    if (ws) {
+      try { ws.close(); } catch (e) {}
+    }
+    clearTimeout(wakeupTimer);
+    if (wsUrl().startsWith("wss://")) {
+      wakeupTimer = setTimeout(function() {
+        showStatus("بنصحّي السيرفر… (لحد دقيقة)");
+      }, 1500);
+    }
+    ws = new WebSocket(wsUrl());
+    ws.onopen = function() {
+      clearTimeout(wakeupTimer);
+      lastMsgAt = performance.now();
+      showStatus("");
+      onOpenAction();
+    };
+    ws.onmessage = function(ev) {
+      lastMsgAt = performance.now();
+      try {
+        var msg = JSON.parse(ev.data);
+        handleMessage(msg);
+      } catch (e) {}
+    };
+    ws.onclose = function() {
+      clearTimeout(wakeupTimer);
+      if (joined && !manuallyLeft) {
+        scheduleReconnect();
+      } else {
+        checkBtn.disabled = false;
+      }
+    };
+    ws.onerror = function() {
+      clearTimeout(wakeupTimer);
+      if (!joined) {
+        showError("تعذر الاتصال بالسيرفر");
+        checkBtn.disabled = false;
+      } else {
+        try { ws.close(); } catch (e) {}
+      }
+    };
+  }
+
+  function runSyncBurst(count, intervalMs) {
+    var sent = 0;
+    function step() {
+      if (!ws || ws.readyState !== 1 || !joined) return;
+      sendJson({ type: "SYNC", id: syncIdSeq++, c0: nanoNow() });
+      sent++;
+      if (sent < count) {
+        setTimeout(step, intervalMs);
+      }
+    }
+    step();
+  }
+
+  function startWatchdog() {
+    clearInterval(watchdogTimer);
+    var now = performance.now();
+    if (!lastMsgAt) lastMsgAt = now;
+    lastPingAt = 0;
+    lastSyncAt = now;
+    runSyncBurst(8, 90);
+    watchdogTimer = setInterval(function() {
+      if (!joined || manuallyLeft) return;
+      var t = performance.now();
+      if (ws && ws.readyState === 1) {
+        if (t - lastPingAt >= 4000) {
+          lastPingAt = t;
+          sendJson({ type: "PING", ackSeq: lastSeq, epoch: lastEpoch });
+        }
+        if (t - lastSyncAt >= 15000) {
+          lastSyncAt = t;
+          runSyncBurst(3, 90);
+        }
+        if (t - lastMsgAt > 9000) {
+          try { ws.close(); } catch (e) {}
+          scheduleReconnect();
+        } else if (t - lastMsgAt > 4500) {
+          connDot.className = "dot warn";
+          pingLabel.textContent = "بنحدّث…";
+        }
+      } else {
+        scheduleReconnect();
+      }
+    }, 1000);
+  }
+
+  function stopTimers() {
+    clearInterval(watchdogTimer);
+    watchdogTimer = null;
+    clearTimeout(renderTickTimer);
+    renderTickTimer = null;
+    clearTimeout(reconnectTimer);
+    reconnectTimer = null;
+    clearTimeout(bannerTimer);
+    bannerTimer = null;
+    releaseWakeLock();
+  }
+
+  function handleMessage(msg) {
+    var type = msg.type;
+    if (type === "ROOM_INFO") {
+      clearError();
+      showStatus("");
+      checkBtn.disabled = false;
+      currentRoomInfo = msg;
+      renderTeamStep(msg);
+      return;
+    }
+    if (type === "DENIED") {
+      joined = false;
+      checkBtn.disabled = false;
+      showStatus("");
+      var reason = DENIED_AR[msg.reason] || "تعذر دخول الغرفة";
+      if (msg.reason === "KICKED" || msg.reason === "ROOM_CLOSED") {
+        manuallyLeft = true;
+        stopTimers();
+        playView.classList.add("hidden");
+        joinView.classList.remove("hidden");
+      }
+      showError(reason);
+      return;
+    }
+    if (type === "KICKED") {
+      manuallyLeft = true;
+      joined = false;
+      stopTimers();
+      playView.classList.add("hidden");
+      joinView.classList.remove("hidden");
+      showError(DENIED_AR.KICKED);
+      return;
+    }
+    if (type === "PRESS_IGNORED") {
+      pendingBuzz = false;
+      renderBuzzer();
+      return;
+    }
+    if (type === "HOST_OFFLINE") {
+      hostOffline = true;
+      connDot.className = "dot warn";
+      renderBuzzer();
+      return;
+    }
+    if (type === "HOST_BACK") {
+      hostOffline = false;
+      sendJson({
+        type: "JOIN",
+        code: selectedCode,
+        playerId: playerId,
+        name: nameInput.value.trim() || "لاعب",
+        team: selectedTeam
+      });
+      return;
+    }
+    if (type === "SYNC_ACK") {
+      var c3 = nanoNow();
+      var c0 = Number(msg.c0 || 0);
+      var h1 = Number(msg.h1 || 0);
+      var h2 = Number(msg.h2 || 0);
+      if (c0 > 0 && h1 > 0 && h2 > 0) {
+        var rtt = (c3 - c0) - (h2 - h1);
+        if (rtt >= 0 && rtt < bestRttNs) {
+          bestRttNs = rtt;
+          syncOffsetNs = Math.round(((h1 - c0) + (h2 - c3)) / 2);
+          hasSync = true;
+          var rttMs = Math.max(1, Math.round(bestRttNs / 1000000));
+          pingLabel.textContent = rttMs + " ms";
+          connDot.className = rttMs < 40 ? "dot" : (rttMs < 120 ? "dot warn" : "dot bad");
+        }
+      }
+      return;
+    }
+    if (type === "PING") {
+      sendJson({ type: "PONG", id: msg.id });
+      return;
+    }
+    if (type === "PONG") {
+      return;
+    }
+    var stateObj = msg.type === "STATE" ? (msg.payload || msg.state || msg) : (msg.roomName ? msg : null);
+    if (stateObj) {
+      var ep = Number(stateObj.epoch || 0);
+      var sq = Number(stateObj.seq || 0);
+      if (ep < lastEpoch || (ep === lastEpoch && sq <= lastSeq)) {
+        return;
+      }
+      lastEpoch = ep;
+      lastSeq = sq;
+      stateReceivedAtMs = Date.now();
+      hostOffline = false;
+      currentState = stateObj;
+      if (!joined) {
+        joined = true;
+        lastTouchAt = performance.now();
+        joinView.classList.add("hidden");
+        playView.classList.remove("hidden");
+        keepAwake();
+        startWatchdog();
+      }
+      if (pendingBuzz && (stateObj.activeResponderId || stateObj.matchPhase === "LOBBY")) {
+        pendingBuzz = false;
+      }
+      renderState(stateObj);
+    }
+  }
+
+  function renderTeamStep(info) {
+    stepCode.classList.add("hidden");
+    stepTeam.classList.remove("hidden");
+    roomInfoHeader.textContent = info.roomName || "غرفة المسابقة";
+    teamsGrid.innerHTML = "";
+    if (info.mode === "SOLO") {
+      soloJoinBtn.classList.remove("hidden");
+      selectedTeam = "RED";
+    } else {
+      soloJoinBtn.classList.add("hidden");
+      var teams = info.teams || [];
+      teams.forEach(function(t) {
+        var btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "team-btn";
+        btn.style.borderColor = t.color || "#38BDF8";
+        var label = document.createElement("span");
+        label.textContent = t.name;
+        var count = document.createElement("span");
+        count.className = "team-count";
+        count.textContent = (t.count || 0) + " لاعبين";
+        btn.appendChild(label);
+        btn.appendChild(count);
+        btn.onclick = function() {
+          joinWithTeam(t.id);
+        };
+        teamsGrid.appendChild(btn);
+      });
+    }
+  }
+
+  function joinWithTeam(teamId) {
+    ensureAudio();
+    selectedTeam = teamId;
+    var name = nameInput.value.trim() || "لاعب";
+    localStorage.setItem("mentem_name", name);
+    clearError();
+    manuallyLeft = false;
+    lastTouchAt = performance.now();
+    ensureSocket(function() {
+      sendJson({
+        type: "JOIN",
+        code: selectedCode,
+        playerId: playerId,
+        name: name,
+        team: selectedTeam
+      });
+    });
+  }
+
+  function formatUnits(u) {
+    if (!u) return "0";
+    var sign = u < 0 ? "-" : "";
+    var absU = Math.abs(u);
+    var whole = Math.floor(absU / 100);
+    var frac = absU % 100;
+    if (frac === 0) return sign + whole;
+    if (frac % 10 === 0) return sign + whole + "." + Math.floor(frac / 10);
+    return sign + whole + "." + String(frac).padStart(2, "0");
+  }
+
+  function renderState(s) {
+    roomTitle.textContent = s.roomName || "غرفة المسابقة";
+    if ((s.pointMultiplier || 1) > 1) {
+      multBadge.textContent = "x" + s.pointMultiplier;
+      multBadge.classList.remove("hidden");
+    } else {
+      multBadge.classList.add("hidden");
+    }
+
+    var players = s.players || [];
+    var me = null;
+    for (var i = 0; i < players.length; i++) {
+      if (players[i].id === playerId) { me = players[i]; break; }
+    }
+    if (me) {
+      selectedTeam = me.team;
+      myNameLabel.textContent = me.name;
+      if (s.mode === "SOLO") {
+        myTeamDot.style.background = "#38BDF8";
+        myTeamLabel.textContent = "";
+      } else {
+        myTeamDot.style.background = TEAM_COLORS[me.team] || "#38BDF8";
+        myTeamLabel.textContent = "• " + ((s.teamNames && s.teamNames[me.team]) || me.team);
+      }
+    }
+
+    if (s.mode === "TEAMS" && s.matchPhase === "LOBBY" && s.allowTeamSwitch !== false) {
+      switchTeamBtn.classList.remove("hidden");
+    } else {
+      switchTeamBtn.classList.add("hidden");
+    }
+
+    scoresStrip.innerHTML = "";
+    if (s.mode === "SOLO") {
+      var sorted = players.slice().sort(function(a, b) {
+        return (b.contributionUnits || 0) - (a.contributionUnits || 0);
+      }).slice(0, 4);
+      sorted.forEach(function(p) {
+        var chip = document.createElement("div");
+        chip.className = "score-chip";
+        chip.textContent = p.name + ": ";
+        var val = document.createElement("span");
+        val.className = "score-val";
+        val.textContent = formatUnits(p.contributionUnits || 0);
+        chip.appendChild(val);
+        scoresStrip.appendChild(chip);
+      });
+    } else {
+      var names = s.teamNames || {};
+      var scores = s.teamScoresUnits || {};
+      Object.keys(scores).forEach(function(tKey) {
+        var chip = document.createElement("div");
+        chip.className = "score-chip";
+        var dot = document.createElement("span");
+        dot.className = "score-dot";
+        dot.style.background = TEAM_COLORS[tKey] || "#38BDF8";
+        var lbl = document.createElement("span");
+        lbl.textContent = names[tKey] || tKey;
+        var val = document.createElement("span");
+        val.className = "score-val";
+        val.textContent = formatUnits(scores[tKey] || 0);
+        chip.appendChild(dot);
+        chip.appendChild(lbl);
+        chip.appendChild(val);
+        scoresStrip.appendChild(chip);
+      });
+    }
+
+    renderBuzzer();
+  }
+
+  function isExpiryLocked(s, me) {
+    if (!me) return false;
+    var responders = s.responders || [];
+    var expired = responders.filter(function(r) { return r.outcome === "EXPIRED_UNJUDGED"; });
+    if (expired.length === 0) return false;
+    if (s.mode === "SOLO" || s.expiryLockScope === "PLAYER") {
+      return expired.some(function(r) { return r.playerId === me.id; });
+    }
+    return expired.some(function(r) { return r.team === me.team; });
+  }
+
+  function scheduleRenderTickIfNeeded(hasActiveTimer) {
+    clearTimeout(renderTickTimer);
+    renderTickTimer = null;
+    if (hasActiveTimer && joined && currentState) {
+      renderTickTimer = setTimeout(function() {
+        renderTickTimer = null;
+        if (joined && currentState) renderBuzzer();
+      }, 100);
+    }
+  }
+
+  function setBuzzerVisual(stateClass, titleText, subText, answeringNow) {
+    var pressedCls = performance.now() < pressAnimUntil ? " pressed" : "";
+    buzzerBtn.className = "buzzer-btn " + stateClass + pressedCls;
+    buzzerMain.textContent = titleText;
+    buzzerSub.textContent = subText;
+    if (answeringNow && !wasAnswering) {
+      playAnswerChime();
+    }
+    wasAnswering = !!answeringNow;
+  }
+
+  function renderBuzzer() {
+    var s = currentState;
+    if (!s) return;
+    if (hostOffline) {
+      setBuzzerVisual("state-locked", "الحكم فصل، بنستناه", "هيرجعلك الاتصال أول ما يرجع", false);
+      scheduleRenderTickIfNeeded(false);
+      return;
+    }
+    if (s.resultStatus && s.resultStatus !== "PLAYING") {
+      setBuzzerVisual("state-locked", "انتهت المباراة", "", false);
+      scheduleRenderTickIfNeeded(false);
+      return;
+    }
+    if (s.matchPhase === "LOBBY") {
+      setBuzzerVisual("state-locked", "في الانتظار", "المباراة هتبدأ لما الحكم يدوس ابدأ", false);
+      scheduleRenderTickIfNeeded(false);
+      return;
+    }
+    var players = s.players || [];
+    var me = players.find(function(p) { return p.id === playerId; });
+    var delta = Math.max(0, Date.now() - stateReceivedAtMs);
+    var answerRem = Math.max(0, (s.answerRemainingMs || 0) - delta);
+    var cdRem = Math.max(0, ((s.cooldowns && s.cooldowns[playerId]) || 0) - delta);
+    var responders = s.responders || [];
+    var hasExpired = responders.some(function(r) { return r.outcome === "EXPIRED_UNJUDGED"; });
+    var amExpired = responders.some(function(r) { return r.playerId === playerId && r.outcome === "EXPIRED_UNJUDGED"; });
+
+    if (s.techTie && s.techTie.length > 0) {
+      pendingBuzz = false;
+      setBuzzerVisual("state-locked", "تعادل تقني", "الحكم بيختار", false);
+      scheduleRenderTickIfNeeded(false);
+      return;
+    }
+    if (s.activeResponderId === playerId && answerRem > 0) {
+      pendingBuzz = false;
+      setBuzzerVisual("state-answering", "جاوب دلوقتي!", (answerRem / 1000).toFixed(1) + " ث", true);
+      scheduleRenderTickIfNeeded(true);
+      return;
+    }
+    if (s.activeResponderId && answerRem > 0) {
+      pendingBuzz = false;
+      setBuzzerVisual("state-locked", "مقفول", (s.activeResponderName || "لاعب") + " بيجاوب", false);
+      scheduleRenderTickIfNeeded(true);
+      return;
+    }
+    if (pendingBuzz) {
+      setBuzzerVisual("state-pending", "اتسجّل ✓", "بنحدد الأسرع…", false);
+      scheduleRenderTickIfNeeded(false);
+      return;
+    }
+    if (amExpired) {
+      setBuzzerVisual("state-locked", "خلص وقتك", "الحكم بيقرر", false);
+      scheduleRenderTickIfNeeded(false);
+      return;
+    }
+    if (cdRem > 0) {
+      setBuzzerVisual("state-locked", "استنى", (cdRem / 1000).toFixed(1) + " ث", false);
+      scheduleRenderTickIfNeeded(true);
+      return;
+    }
+    var blockedGate = s.gateMode === "LOCKED_ALL" ||
+      (s.gateMode === "TEAMS_ONLY" && me && (!s.gateAllowedTeams || s.gateAllowedTeams.indexOf(me.team) < 0));
+    var blockedRound = (s.roundBlockedPlayerIds || []).indexOf(playerId) >= 0;
+    if (blockedGate || blockedRound || isExpiryLocked(s, me)) {
+      setBuzzerVisual("state-locked", "مقفول", hasExpired ? "دور فريقك مقفول للسؤال ده" : "", false);
+      scheduleRenderTickIfNeeded(false);
+      return;
+    }
+
+    if (hasExpired && !s.activeResponderId) {
+      setBuzzerVisual("state-steal", "اضغط!", "الجرس مفتوح — خطف!", false);
+    } else {
+      setBuzzerVisual("state-ready", "اضغط!", "جاهز", false);
+    }
+    scheduleRenderTickIfNeeded(false);
+  }
+
+  checkBtn.onclick = function() {
+    var code = codeInput.value.replace(/[^0-9]/g, "");
+    var name = nameInput.value.trim();
+    if (code.length !== 6) {
+      showError("اكتب كود الغرفة من 6 أرقام");
+      return;
+    }
+    if (!name) {
+      showError("اكتب اسمك الأول");
+      return;
+    }
+    clearError();
+    selectedCode = code;
+    checkBtn.disabled = true;
+    localStorage.setItem("mentem_name", name);
+    ensureSocket(function() {
+      sendJson({ type: "INFO", code: selectedCode });
+    });
+  };
+
+  soloJoinBtn.onclick = function() {
+    joinWithTeam("RED");
+  };
+
+  backCodeBtn.onclick = function() {
+    stepTeam.classList.add("hidden");
+    stepCode.classList.remove("hidden");
+    clearError();
+  };
+
+  switchTeamBtn.onclick = function() {
+    if (!currentState || !currentRoomInfo || !currentRoomInfo.teams) return;
+    var teams = currentRoomInfo.teams;
+    if (teams.length < 2) return;
+    var idx = teams.findIndex(function(t) { return t.id === selectedTeam; });
+    var next = teams[(idx + 1) % teams.length];
+    sendJson({ type: "CHANGE_TEAM", team: next.id });
+  };
+
+  leaveBtn.onclick = function() {
+    manuallyLeft = true;
+    joined = false;
+    stopTimers();
+    if (ws) { try { ws.close(); } catch (e) {} }
+    playView.classList.add("hidden");
+    joinView.classList.remove("hidden");
+    stepTeam.classList.add("hidden");
+    stepCode.classList.remove("hidden");
+    checkBtn.disabled = false;
+  };
+
+  buzzerBtn.addEventListener("pointerdown", function(e) {
+    e.preventDefault();
+    var nowT = performance.now();
+    var idle = nowT - lastTouchAt;
+    lastTouchAt = nowT;
+    if (!joined || hostOffline || !currentState) {
+      ensureAudio();
+      return;
+    }
+    if (!buzzerBtn.classList.contains("state-ready") && !buzzerBtn.classList.contains("state-steal")) {
+      ensureAudio();
+      return;
+    }
+    if (nowT < ignorePressUntil || (!wakeActive && idle > 25000)) {
+      ensureAudio();
+      flashBanner("اللمسة دي صحّت الشاشة — دوس تاني");
+      return;
+    }
+
+    // 1) Timestamp and BUZZ send FIRST — zero DOM edits, timers, haptics, or audio before send.
+    var ts = (typeof e.timeStamp === "number" && Math.abs(nowT - e.timeStamp) < 2000) ? e.timeStamp : nowT;
+    var tClient = Math.round(ts * 1000000);
+    var payload = { type: "BUZZ", playerId: playerId, tClient: tClient };
+    if (hasSync) {
+      payload.tTouch = tClient + syncOffsetNs;
+    }
+    sendJson(payload);
+
+    // 2) Instant DOM feedback, haptics, and audio unlock AFTER send is on the wire.
+    pendingBuzz = true;
+    pressAnimUntil = nowT + 110;
+    buzzerBtn.className = "buzzer-btn state-pending pressed";
+    buzzerMain.textContent = "اتسجّل ✓";
+    buzzerSub.textContent = "بنحدد الأسرع…";
+    setTimeout(function() { buzzerBtn.classList.remove("pressed"); }, 110);
+    if (navigator.vibrate) {
+      try { navigator.vibrate(20); } catch (err) {}
+    }
+    ensureAudio();
+  }, { passive: false });
+
+  buzzerBtn.addEventListener("contextmenu", function(e) {
+    e.preventDefault();
+  });
+
+  document.addEventListener("visibilitychange", function() {
+    if (document.visibilityState !== "visible" || !joined || manuallyLeft) return;
+    ignorePressUntil = performance.now() + 900;
+    keepAwake();
+    if (!ws || ws.readyState !== 1) {
+      scheduleReconnect();
+    } else {
+      sendJson({ type: "SYNC_REQUEST" });
+      runSyncBurst(3, 90);
+    }
+  });
+
+  window.addEventListener("pageshow", function() {
+    ignorePressUntil = performance.now() + 900;
+    if (!joined || manuallyLeft) return;
+    keepAwake();
+    if (!ws || ws.readyState !== 1) {
+      scheduleReconnect();
+    }
+  });
+
+  window.addEventListener("online", function() {
+    if (joined && !manuallyLeft && (!ws || ws.readyState !== 1)) {
+      scheduleReconnect();
+    }
+  });
+})();
+</script>
+</body>
+</html>

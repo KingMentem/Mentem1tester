@@ -1,5 +1,5 @@
 <resources>
-    <string name="app_name">جرس التحدي</string>
+    <string name="app_name">Mentem Vs</string>
     <string name="app_subtitle">نظام جرس سريع للأسئلة بين فريقين</string>
     <string name="role_referee_title">أنا الحكم — إنشاء غرفة</string>
     <string name="role_referee_desc">تحكّم في النقاط، راقب الجرس، وأدِر الفريقين</string>

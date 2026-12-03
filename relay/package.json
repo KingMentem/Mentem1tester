@@ -1,0 +1,8 @@
+{
+  "name": "mentem-relay",
+  "version": "1.0.0",
+  "description": "Dependency-free WebSocket relay for Mentem Vs online rooms",
+  "main": "server.js",
+  "scripts": { "start": "node server.js", "test": "node test.js" },
+  "engines": { "node": ">=20" }
+}

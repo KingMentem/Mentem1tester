@@ -1,0 +1,432 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Mentem">
+<meta name="theme-color" content="#070B16">
+<meta name="referrer" content="no-referrer">
+<title>Mentem Vs</title>
+<style>
+  :root{--bg:#070B16;--card:#111A2E;--line:#22304D;--txt:#F1F5F9;--dim:#8FA0BD;--acc:#22D3EE;--ok:#34D399;--bad:#F87171;--gold:#FACC15;}
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
+  html,body{margin:0;height:100%;background:var(--bg);color:var(--txt);font-family:system-ui,-apple-system,"Segoe UI",Tahoma,Arial,sans-serif;overscroll-behavior:none;}
+  body{padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);}
+  .wrap{height:100dvh;max-width:560px;margin:0 auto;padding:14px;display:flex;flex-direction:column;gap:12px;}
+  .hidden{display:none!important;}
+  h1{margin:0;font-size:26px;font-weight:900;letter-spacing:.3px;}
+  .sub{color:var(--dim);font-size:14px;margin:4px 0 0;}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:22px;padding:16px;display:flex;flex-direction:column;gap:12px;}
+  label{font-size:13px;color:var(--dim);font-weight:700;}
+  input{width:100%;padding:15px;border-radius:16px;border:1.5px solid var(--line);background:#0B1326;color:var(--txt);font-size:18px;outline:none;}
+  input:focus{border-color:var(--acc);}
+  .code{direction:ltr;text-align:center;font-size:32px;font-weight:900;letter-spacing:8px;font-variant-numeric:tabular-nums;}
+  .btn{border:0;border-radius:16px;padding:16px;font-size:17px;font-weight:800;color:#06202A;background:var(--acc);cursor:pointer;}
+  .btn:active{transform:scale(.98);}
+  .ghost{background:transparent;border:1.5px solid var(--line);color:var(--txt);}
+  .teams{display:grid;grid-template-columns:1fr 1fr;gap:10px;}
+  .team{padding:16px 10px;border-radius:18px;border:2px solid var(--line);background:#0B1326;color:var(--txt);font-size:16px;font-weight:800;cursor:pointer;}
+  .team i{display:inline-block;width:10px;height:10px;border-radius:99px;margin-inline-end:8px;}
+  .err{color:#FECACA;background:rgba(248,113,113,.14);border:1px solid rgba(248,113,113,.5);border-radius:14px;padding:10px;text-align:center;font-size:14px;}
+  .top{display:flex;align-items:center;justify-content:space-between;gap:8px;}
+  .room{font-weight:800;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+  .chip{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--dim);background:var(--card);border:1px solid var(--line);padding:5px 10px;border-radius:99px;}
+  .dot{width:9px;height:9px;border-radius:99px;background:var(--ok);}
+  .dot.mid{background:var(--gold);} .dot.off{background:var(--bad);}
+  .mult{color:#1F1500;background:var(--gold);font-weight:900;border-radius:99px;padding:3px 10px;font-size:12px;}
+  .scores{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;}
+  .scores::-webkit-scrollbar{display:none;}
+  .sc{flex:1 0 auto;min-width:84px;background:var(--card);border:1.5px solid var(--line);border-radius:16px;padding:8px 12px;text-align:center;}
+  .sc.me{border-color:var(--acc);}
+  .sc b{display:block;font-size:22px;font-variant-numeric:tabular-nums;}
+  .sc span{font-size:12px;color:var(--dim);}
+  .pad-wrap{flex:1;min-height:0;display:flex;}
+  #pad{flex:1;border:0;border-radius:36px;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;
+       touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;font-family:inherit;
+       transition:background .12s,box-shadow .12s,transform .06s;}
+  #pad:active{transform:scale(.985);}
+  #pad .t{font-size:34px;font-weight:900;text-align:center;padding:0 16px;}
+  #pad .s{font-size:15px;opacity:.85;text-align:center;padding:0 20px;}
+  #pad .n{font-size:76px;font-weight:900;font-variant-numeric:tabular-nums;line-height:1;direction:ltr;}
+  .st-ready{background:radial-gradient(circle at 50% 35%,#1B6BFF,#0B2A7A);box-shadow:0 0 0 6px rgba(34,211,238,.25),0 20px 60px rgba(27,107,255,.45);}
+  .st-pending{background:#E2E8F0;color:#0B1020!important;box-shadow:0 0 0 6px rgba(255,255,255,.3);}
+  .st-go{background:radial-gradient(circle at 50% 35%,#34D399,#047857);box-shadow:0 0 0 6px rgba(52,211,153,.35),0 20px 70px rgba(16,185,129,.55);}
+  .st-lock{background:linear-gradient(160deg,#7F1D1D,#3B0A0A);}
+  .st-wait{background:linear-gradient(160deg,#1E293B,#0F172A);}
+  .foot{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:13px;color:var(--dim);}
+  .small{padding:8px 12px;font-size:13px;border-radius:12px;}
+  .banner{background:rgba(250,204,21,.14);border:1px solid rgba(250,204,21,.45);color:#FDE68A;border-radius:12px;padding:8px;text-align:center;font-size:13px;}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <!-- JOIN -->
+  <div id="join" class="card" style="margin:auto 0;">
+    <div><h1>Mentem Vs</h1><p class="sub">ادخل الغرفة من أي شبكة، من غير تحميل</p></div>
+    <div id="stepA" style="display:flex;flex-direction:column;gap:12px;">
+      <label for="codeIn">كود الغرفة</label>
+      <input id="codeIn" class="code" inputmode="numeric" pattern="[0-9]*" maxlength="6" placeholder="000000" autocomplete="off" dir="ltr">
+      <label for="nameIn">اسمك</label>
+      <input id="nameIn" maxlength="24" placeholder="اكتب اسمك" autocomplete="off">
+      <button class="btn" onclick="checkRoom()">ادخل</button>
+    </div>
+    <div id="stepB" class="hidden" style="display:flex;flex-direction:column;gap:12px;">
+      <div id="roomTitle" style="font-weight:800;font-size:17px;text-align:center;"></div>
+      <label id="pickLbl">اختار فريقك</label>
+      <div id="teamBox" class="teams"></div>
+      <button id="soloBtn" class="btn hidden" onclick="joinNow('RED')">يلا نلعب</button>
+    </div>
+    <div id="joinErr" class="err hidden"></div>
+  </div>
+
+  <!-- PLAY -->
+  <div id="play" style="flex:1;min-height:0;display:none;flex-direction:column;gap:10px;">
+    <div class="top">
+      <div class="room" id="roomName">Mentem Vs</div>
+      <div style="display:flex;gap:6px;align-items:center;">
+        <span id="mult" class="mult hidden">x2</span>
+        <span class="chip"><span id="dot" class="dot off"></span><span id="conn">جاري الاتصال</span></span>
+      </div>
+    </div>
+    <div id="banner" class="banner hidden"></div>
+    <div id="scores" class="scores"></div>
+    <div class="pad-wrap">
+      <button id="pad" class="st-wait" type="button">
+        <div id="padNum" class="n hidden">0.0</div>
+        <div id="padTitle" class="t">...</div>
+        <div id="padSub" class="s"></div>
+      </button>
+    </div>
+    <div class="foot">
+      <div id="me"></div>
+      <div style="display:flex;gap:8px;">
+        <button id="swap" class="btn ghost small hidden" onclick="swapTeam()">غيّر الفريق</button>
+        <button class="btn ghost small" onclick="cycleSound()">🔔 النغمة</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+'use strict';
+const ALL_TEAMS = ['RED','BLUE','GREEN','YELLOW','PURPLE','ORANGE'];
+const TEAM_HEX = {RED:'#EF4444',BLUE:'#3B82F6',GREEN:'#22C55E',YELLOW:'#EAB308',PURPLE:'#A855F7',ORANGE:'#F97316'};
+const TEAM_AR = {RED:'الأحمر',BLUE:'الأزرق',GREEN:'الأخضر',YELLOW:'الأصفر',PURPLE:'البنفسجي',ORANGE:'البرتقالي'};
+const STYLES = ['CLASSIC','HORN','SIREN','LASER','WHISTLE','BELL','ARCADE','TURBO'];
+const $ = (id) => document.getElementById(id);
+
+// ---------- identity / storage (all guarded: private mode may throw) ----------
+function lsGet(k){ try { return localStorage.getItem(k); } catch(_) { return null; } }
+function lsSet(k,v){ try { localStorage.setItem(k,v); } catch(_) {} }
+const pid = (() => { let p = lsGet('mentem_pid'); if (!p) { p = 'w_' + Math.random().toString(36).slice(2,11) + Date.now().toString(36).slice(-3); lsSet('mentem_pid', p); } return p; })();
+let soundStyle = lsGet('mentem_style') || 'CLASSIC'; if (STYLES.indexOf(soundStyle) < 0) soundStyle = 'CLASSIC';
+let roomCode = '', myName = lsGet('mentem_name') || '', myTeam = 'RED', roomInfo = null;
+$('nameIn').value = myName;
+
+// code from /123456 or ?c=123456 (then clean the address bar)
+(function(){
+  const m = location.pathname.match(/^\/(\d{6})$/); const q = new URLSearchParams(location.search).get('c');
+  const c = (m && m[1]) || (q && q.replace(/\D/g,'').slice(0,6)) || '';
+  if (c) { $('codeIn').value = c; try { history.replaceState(null,'','/'); } catch(_) {} }
+})();
+
+// ---------- connection ----------
+let ws = null, joined = false, stopped = false, snap = null, snapAt = 0, lastMsgAt = 0, retry = 0, retryTimer = null;
+let clockBest = null;            // {rtt, off}
+let clockSamples = [], syncId = 0, syncPending = {};
+const nowNs = () => performance.now() * 1e6;
+
+function url(){ return (location.protocol === 'https:' ? 'wss://' : 'ws://') + location.host + '/ws'; }
+function send(o){ if (ws && ws.readyState === 1) { try { ws.send(JSON.stringify(o)); return true; } catch(_) {} } return false; }
+
+function openSocket(onOpen){
+  if (ws && (ws.readyState === 0 || ws.readyState === 1)) { if (ws.readyState === 1 && onOpen) onOpen(); else if (onOpen) ws.addEventListener('open', onOpen, {once:true}); return; }
+  let s; try { s = new WebSocket(url()); } catch(_) { scheduleRetry(); return; }
+  ws = s;
+  s.onopen = () => { lastMsgAt = performance.now(); retry = 0; startSync(true); if (onOpen) onOpen(); };
+  s.onmessage = (ev) => { lastMsgAt = performance.now(); let m; try { m = JSON.parse(ev.data); } catch(_) { return; } onMessage(m); };
+  s.onclose = () => { if (ws === s) ws = null; if (joined && !stopped) scheduleRetry(); };
+  s.onerror = () => { try { s.close(); } catch(_) {} };
+}
+function scheduleRetry(){
+  if (stopped || retryTimer) return;
+  setConn('mid', 'بنعيد الاتصال…');
+  const wait = Math.min(4000, 500 * Math.pow(1.7, retry++));
+  retryTimer = setTimeout(() => { retryTimer = null; openSocket(() => { if (joined) sendJoin(); }); }, wait);
+}
+function sendJoin(){ send({ type:'JOIN', code:roomCode, pin:roomCode, playerId:pid, name:myName, team:myTeam }); }
+
+// ---------- clock sync (so "who pressed first" is judged on one timeline) ----------
+function startSync(burst){
+  let n = burst ? 10 : 3, i = 0;
+  const t = setInterval(() => {
+    if (!ws || ws.readyState !== 1 || i++ >= n) { clearInterval(t); return; }
+    const id = ++syncId; syncPending[id] = nowNs(); send({ type:'SYNC', id:id, c0:syncPending[id] });
+  }, 80);
+}
+function onSyncAck(m){
+  const c0 = syncPending[m.id]; if (c0 === undefined) return; delete syncPending[m.id];
+  const c3 = nowNs(); const rtt = (c3 - c0) - (m.h2 - m.h1); const off = ((m.h1 - c0) + (m.h2 - c3)) / 2;
+  if (!(rtt >= 0)) return;
+  clockSamples.push({ rtt, off, at: performance.now() });
+  clockSamples = clockSamples.filter(s => performance.now() - s.at < 60000).slice(-12);
+  clockBest = clockSamples.reduce((a, b) => (b.rtt < a.rtt ? b : a), clockSamples[0]);
+}
+
+// ---------- messages ----------
+function onMessage(m){
+  switch (m.type) {
+    case 'ROOM_INFO': return showTeams(m);
+    case 'STATE': return acceptState(m.payload);
+    case 'SYNC_ACK': return onSyncAck(m);
+    case 'HOST_OFFLINE': setConn('off', 'الحكم فصل، بنستناه'); $('banner').textContent = 'الحكم اتفصل لحظة… هتكمل لوحدك أول ما يرجع'; $('banner').classList.remove('hidden'); return;
+    case 'HOST_BACK': $('banner').classList.add('hidden'); if (joined) sendJoin(); return;
+    case 'KICKED': return fatal('الحكم طلّعك من الغرفة');
+    case 'PRESS_IGNORED': return flash('الحكم تجاهل الضغطة — مفيش خصم');
+    case 'DENIED': return denied(m);
+  }
+}
+function denyText(m){
+  switch (m && m.reason) {
+    case 'NO_ROOM': case 'BAD_PIN': return 'الكود غلط أو الغرفة اتقفلت';
+    case 'LOCKED': return 'محاولات كتير غلط، استنى شوية وجرّب تاني';
+    case 'FULL': return 'الغرفة مليانة';
+    case 'KICKED': return 'الحكم طلّعك من الغرفة';
+    case 'SERVER_FULL': return 'السيرفر مشغول دلوقتي، جرّب بعد شوية';
+    case 'ROOM_CLOSED': return 'الحكم قفل الغرفة';
+    default: return 'مقدرناش ندخلك';
+  }
+}
+function denied(m){ if (joined) fatal(denyText(m)); else showErr(denyText(m)); }
+function fatal(text){
+  stopped = true; joined = false; try { ws && ws.close(); } catch(_) {}
+  $('play').style.display = 'none'; $('join').classList.remove('hidden');
+  $('stepB').classList.add('hidden'); $('stepA').classList.remove('hidden'); showErr(text);
+}
+
+// ---------- join flow ----------
+function showErr(t){ const e = $('joinErr'); e.textContent = t; e.classList.remove('hidden'); }
+function clearErr(){ $('joinErr').classList.add('hidden'); }
+function checkRoom(){
+  ensureAudio(); clearErr();
+  roomCode = $('codeIn').value.replace(/\D/g,'');
+  myName = $('nameIn').value.trim();
+  if (roomCode.length !== 6) return showErr('اكتب كود الغرفة (6 أرقام)');
+  if (!myName) return showErr('اكتب اسمك');
+  lsSet('mentem_name', myName); stopped = false;
+  openSocket(() => send({ type:'INFO', code:roomCode, pin:roomCode }));
+  setTimeout(() => { if (!roomInfo && !joined && $('stepB').classList.contains('hidden')) showErr('مش قادرين نوصل للغرفة. اتأكد من الكود'); }, 5000);
+}
+function showTeams(info){
+  roomInfo = info; clearErr();
+  $('roomTitle').textContent = (info.roomName || 'الغرفة') + (info.mode === 'SOLO' ? ' • فردي' : '');
+  const box = $('teamBox'); box.textContent = '';
+  const solo = info.mode === 'SOLO';
+  $('pickLbl').classList.toggle('hidden', solo); box.classList.toggle('hidden', solo); $('soloBtn').classList.toggle('hidden', !solo);
+  if (!solo) (info.teams || []).forEach(t => {
+    const b = document.createElement('button'); b.className = 'team';
+    const d = document.createElement('i'); d.style.background = t.color || TEAM_HEX[t.id] || '#94A3B8';
+    b.appendChild(d); b.appendChild(document.createTextNode(t.name + ' (' + (t.count || 0) + ')'));
+    b.onclick = () => joinNow(t.id); box.appendChild(b);
+  });
+  $('stepA').classList.add('hidden'); $('stepB').classList.remove('hidden');
+}
+function joinNow(team){
+  ensureAudio(); keepAwake(); myTeam = team; joined = true; stopped = false;
+  sendJoin();
+  $('join').classList.add('hidden'); $('play').style.display = 'flex';
+  setConn('mid', 'داخلين…'); renderAll();
+}
+// Keep the screen on so nobody has to touch a dimmed phone (that touch used to hit the buzzer).
+let wakeSentinel = null, wakeActive = false;
+function keepAwake(){
+  try {
+    if (!navigator.wakeLock) { wakeActive = false; return showAwakeHint(); }
+    navigator.wakeLock.request('screen').then(s => {
+      wakeSentinel = s; wakeActive = true; hideAwakeHint();
+      s.addEventListener('release', () => { wakeActive = false; });
+    }).catch(() => { wakeActive = false; showAwakeHint(); });
+  } catch(_) { wakeActive = false; showAwakeHint(); }
+}
+function showAwakeHint(){ const b = $('banner'); if (!joined) return; b.textContent = 'عشان الشاشة ما تقفلش: الإعدادات ← العرض والسطوع ← القفل التلقائي ← مطلقاً'; b.classList.remove('hidden'); }
+function hideAwakeHint(){ const b = $('banner'); if (b.textContent.indexOf('القفل التلقائي') >= 0) b.classList.add('hidden'); }
+
+// ---------- state ----------
+function acceptState(s){
+  if (!s) return;
+  if (snap && s.epoch === snap.epoch && s.seq < snap.seq) return;   // never go backwards
+  snap = s; snapAt = performance.now(); setConn('ok', connLabel()); renderAll();
+}
+function connLabel(){ return clockBest ? Math.max(1, Math.round(clockBest.rtt / 1e6)) + ' ms' : 'متصل'; }
+function setConn(k, t){ $('dot').className = 'dot' + (k === 'ok' ? '' : ' ' + k); $('conn').textContent = t; }
+function teamName(id){ return (snap && snap.teamNames && snap.teamNames[id]) || (snap && id==='RED' && snap.teamRedName) || (snap && id==='BLUE' && snap.teamBlueName) || TEAM_AR[id] || id; }
+function teamScore(id){ if (snap && snap.teamScoresUnits && typeof snap.teamScoresUnits[id] === 'number') return snap.teamScoresUnits[id]; if (snap && id==='RED') return snap.teamRedScoreUnits||0; if (snap && id==='BLUE') return snap.teamBlueScoreUnits||0; return 0; }
+function fmt(u){ u = u || 0; const sign = u < 0 ? '-' : ''; const a = Math.abs(u); const w = Math.floor(a/100), f = a % 100; return sign + (f === 0 ? w : w + '.' + String(f).padStart(2,'0').replace(/0$/,'')); }
+
+function renderAll(){
+  if (!snap) return;
+  $('roomName').textContent = snap.roomName || 'Mentem Vs';
+  const mult = snap.pointMultiplier || 1; $('mult').classList.toggle('hidden', mult <= 1); $('mult').textContent = 'x' + mult;
+  const solo = snap.mode === 'SOLO';
+  const me = (snap.players || []).find(p => p.id === pid);
+  if (me) myTeam = me.team;
+  const box = $('scores'); box.textContent = '';
+  if (solo) {
+    const ranked = (snap.players || []).slice().sort((a,b) => (b.contributionUnits||0) - (a.contributionUnits||0));
+    ranked.slice(0, 4).forEach((p, i) => box.appendChild(chip((i+1) + '. ' + p.name, fmt(p.contributionUnits), p.id === pid, null)));
+    const idx = ranked.findIndex(p => p.id === pid);
+    if (idx >= 4) box.appendChild(chip('ترتيبك ' + (idx+1), fmt(me && me.contributionUnits), true, null));
+  } else {
+    const n = Math.max(2, Math.min(6, snap.teamCount || 2));
+    ALL_TEAMS.slice(0, n).forEach(id => box.appendChild(chip(teamName(id), fmt(teamScore(id)), id === myTeam, TEAM_HEX[id])));
+  }
+  $('me').textContent = me ? (solo ? me.name : me.name + ' • ' + teamName(me.team)) : '';
+  $('swap').classList.toggle('hidden', !( !solo && snap.matchPhase === 'LOBBY' && snap.allowTeamSwitch !== false));
+  tick();
+}
+function chip(name, score, mine, color){
+  const d = document.createElement('div'); d.className = 'sc' + (mine ? ' me' : '');
+  if (color) d.style.borderColor = mine ? color : '';
+  const b = document.createElement('b'); b.textContent = score; const s = document.createElement('span'); s.textContent = name;
+  d.appendChild(b); d.appendChild(s); return d;
+}
+function swapTeam(){
+  if (!snap) return; const n = Math.max(2, Math.min(6, snap.teamCount || 2));
+  const keys = ALL_TEAMS.slice(0, n); const next = keys[(keys.indexOf(myTeam) + 1) % keys.length];
+  send({ type:'CHANGE_TEAM', playerId:pid, team:next });
+}
+
+// ---------- buzzer ----------
+let lastTouchAt = performance.now(), ignorePressUntil = 0;
+let vis = 'WAIT', lastVis = 'WAIT', pendingUntil = 0, warnSec = -1, tickTimer = null, lastKey = '';
+function visual(){
+  const dt = Math.max(0, Math.min(35000, performance.now() - snapAt));
+  const cd = snap.cooldownDurationMs || 3000;
+  const ansLeft = Math.max(0, (snap.answerRemainingMs || 0) - dt);
+  const cdLeft = Math.max(0, ((snap.cooldowns && snap.cooldowns[pid]) || 0) - dt);
+  const over = Math.max(0, dt - (snap.answerRemainingMs || 0));
+  const solo = snap.mode === 'SOLO', thr = (snap.targetThreshold || 10) * 100;
+  const me = (snap.players || []).find(p => p.id === pid);
+  const out = !!me && (solo ? (me.contributionUnits || 0) <= -thr : teamScore(me.team || myTeam) <= -thr);
+  const g = snap.gateMode || 'OPEN_ALL';
+  let gated = g === 'LOCKED_ALL';
+  if (!solo && g === 'TEAMS_ONLY') gated = !(Array.isArray(snap.gateAllowedTeams) && snap.gateAllowedTeams.indexOf(myTeam) >= 0);
+  if (!solo && g === 'RED_ONLY' && myTeam !== 'RED') gated = true;
+  if (!solo && g === 'BLUE_ONLY' && myTeam !== 'BLUE') gated = true;
+  const blockedRound = Array.isArray(snap.roundBlockedPlayerIds) && snap.roundBlockedPlayerIds.indexOf(pid) >= 0;
+  const tie = Array.isArray(snap.techTie) ? snap.techTie : [];
+  const finished = snap.resultStatus && snap.resultStatus !== 'PLAYING';
+  const R = { st:'READY', rem:0, t:'', s:'', cls:'st-ready' };
+  if (snap.matchPhase === 'LOBBY') { R.st='LOBBY'; R.cls='st-wait'; R.t='قاعة الانتظار'; R.s='استنى الحكم يبدأ'; }
+  else if (finished) { R.st='END'; R.cls='st-wait'; R.t='خلصت المباراة'; R.s=winnerText(solo); }
+  else if (out) { R.st='OUT'; R.cls='st-lock'; R.t='خرجت'; R.s=solo ? 'وصلت للحد السالب' : 'فريقك وصل للحد السالب'; }
+  else if (tie.length) { R.st='TIE'; R.cls='st-pending'; R.t='تعادل تقني'; R.s=tie.indexOf(pid) >= 0 ? 'الحكم بيقرر…' : 'الحكم بيقرر مين يجاوب'; }
+  else if (snap.activeResponderId === pid && ansLeft > 0) { R.st='GO'; R.cls='st-go'; R.rem=ansLeft; R.t='جاوب دلوقتي'; R.s='دورك'; }
+  else if (snap.activeResponderId === pid && (snap.answerRemainingMs||0) > 0 && over < cd) { R.st='COOL'; R.cls='st-lock'; R.rem=cd-over; R.t='خلص وقتك'; R.s='استنى'; }
+  else if (snap.activeResponderId && ansLeft > 0) { R.st='OTHER'; R.cls='st-lock'; R.rem=ansLeft; R.t=(snap.activeResponderName || 'لاعب') + ' بيجاوب'; R.s='استنى دورك'; }
+  else if (cdLeft > 0) { R.st='COOL'; R.cls='st-lock'; R.rem=cdLeft; R.t='استنى'; R.s='مقفول عليك مؤقتاً'; }
+  else if (blockedRound) { R.st='LOCK'; R.cls='st-lock'; R.t='مقفول للسؤال ده'; R.s='هيفتح في السؤال الجاي'; }
+  else if (gated) { R.st='LOCK'; R.cls='st-lock'; R.t = g === 'LOCKED_ALL' ? 'الحكم قافل الجرس' : 'مش دورك'; R.s = g === 'LOCKED_ALL' ? 'استنى يفتحه' : 'الجرس مفتوح لفرق تانية'; }
+  else if (performance.now() < pendingUntil) { R.st='PEND'; R.cls='st-pending'; R.t='اتسجّل ✓'; R.s='الحكم بيحدد مين الأول'; }
+  else { R.t='اضغط'; R.s=''; }
+  return R;
+}
+function winnerText(solo){
+  if (!snap) return '';
+  if (solo && snap.winnerPlayerId) { const w = (snap.players||[]).find(p => p.id === snap.winnerPlayerId); return w ? 'الفايز: ' + w.name : ''; }
+  if (snap.winnerTeam) return 'الفايز: ' + teamName(snap.winnerTeam);
+  return '';
+}
+function tick(){
+  if (!snap || !joined) return;
+  const R = visual(); vis = R.st;
+  if (vis === 'GO' && lastVis !== 'GO') { warnSec = -1; vibe([45,30,60]); playStart(); }
+  else if (vis === 'GO') { const c = Math.ceil(R.rem/1000); if (c <= 2 && c >= 1 && c !== warnSec) { warnSec = c; playTone(1480,1480,.08,'sine',.48); } }
+  else if (vis === 'COOL' && lastVis === 'GO') { vibe(40); playTone(415,293,.42,'sawtooth',.55); }
+  lastVis = vis;
+  const tenths = (R.rem/1000).toFixed(1), key = R.st + '|' + R.t + '|' + R.s + '|' + tenths;
+  if (key !== lastKey) {
+    lastKey = key;
+    $('pad').className = R.cls; $('padTitle').textContent = R.t; $('padSub').textContent = R.s;
+    const n = $('padNum'); n.classList.toggle('hidden', !(R.rem > 0)); n.textContent = tenths;
+  }
+  if (R.rem > 0 || vis === 'PEND' || (snap.cooldowns && Object.keys(snap.cooldowns).length)) {
+    if (!tickTimer) tickTimer = setTimeout(() => { tickTimer = null; tick(); }, 80);
+  }
+}
+
+// Press = finger DOWN (not click): earliest possible moment, and we send the touch time itself.
+$('pad').addEventListener('pointerdown', (e) => {
+  e.preventDefault();
+  // Hot path: do ONLY what is needed to get the press onto the wire, then everything else.
+  const nowT = performance.now();
+  const idle = nowT - lastTouchAt; lastTouchAt = nowT;
+  if (!snap || !joined || vis !== 'READY') { ensureAudio(); return; }
+  // AFK guard: a press right after the screen came back, or the very first touch after a long idle
+  // while the screen could have been dimmed (only when the wake lock is NOT holding it awake), is a
+  // wake-up touch, not an answer.
+  if (nowT < ignorePressUntil || (!wakeActive && idle > 25000)) {
+    ensureAudio(); flash('اللمسة دي صحّت الشاشة — دوس تاني لو عايز تجاوب'); return;
+  }
+  const ts = (typeof e.timeStamp === 'number' && Math.abs(nowT - e.timeStamp) < 2000) ? e.timeStamp : nowT;
+  const tClient = ts * 1e6;
+  const msg = { type:'BUZZ', playerId:pid, tClient:tClient };
+  if (clockBest) msg.tTouch = tClient + clockBest.off;      // already on the referee's/relay's timeline
+  send(msg);                                                // 1) on the wire first
+  pendingUntil = nowT + 350;                                // 2) instant visual feedback
+  $('pad').className = 'st-pending'; $('padTitle').textContent = 'اتسجّل ✓'; $('padSub').textContent = 'الحكم بيحدد مين الأول';
+  vibe(20); ensureAudio(); tick();                          // 3) the rest, after the press is already sent
+}, { passive:false });
+$('pad').addEventListener('contextmenu', e => e.preventDefault());
+
+let flashTimer = null;
+function flash(t){ const b = $('banner'); b.textContent = t; b.classList.remove('hidden'); clearTimeout(flashTimer); flashTimer = setTimeout(() => { b.classList.add('hidden'); }, 2200); }
+
+// ---------- watchdog (ONE interval for the whole page) ----------
+setInterval(() => {
+  if (!joined || stopped) return;
+  const now = performance.now();
+  if (ws && ws.readyState === 1) {
+    send({ type:'PING', ackSeq: snap ? snap.seq : 0, epoch: snap ? snap.epoch : 0 });
+    if (now - lastMsgAt > 9000) { try { ws.close(); } catch(_) {} }
+    if (now - lastMsgAt > 4500 && now - lastMsgAt <= 9000) setConn('mid', 'بنحدّث…');
+  } else scheduleRetry();
+}, 4000);
+setInterval(() => { if (joined && ws && ws.readyState === 1) startSync(false); }, 15000);
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState !== 'visible' || !joined || stopped) return;
+  ignorePressUntil = performance.now() + 900;   // first touch after waking is never a buzz
+  keepAwake(); if (!ws || ws.readyState !== 1) openSocket(() => sendJoin()); else { send({ type:'SYNC_REQUEST' }); startSync(false); }
+});
+window.addEventListener('online', () => { if (joined && !stopped && (!ws || ws.readyState !== 1)) openSocket(() => sendJoin()); });
+window.addEventListener('pageshow', () => { ignorePressUntil = performance.now() + 900; if (joined && !stopped && (!ws || ws.readyState !== 1)) openSocket(() => sendJoin()); });
+
+// ---------- sound / vibration ----------
+let ctx = null;
+function ensureAudio(){ if (!ctx) { const C = window.AudioContext || window.webkitAudioContext; if (C) ctx = new C(); } if (ctx && ctx.state === 'suspended') ctx.resume().catch(()=>{}); }
+function playTone(f1, f2, d, type, g){
+  try { ensureAudio(); if (!ctx) return; const t = ctx.currentTime, o = ctx.createOscillator(), gn = ctx.createGain();
+    o.type = type || 'triangle'; o.frequency.setValueAtTime(f1, t); if (f2 !== f1) o.frequency.exponentialRampToValueAtTime(f2, t + d);
+    gn.gain.setValueAtTime(.001, t); gn.gain.linearRampToValueAtTime(g || .55, t + .01); gn.gain.exponentialRampToValueAtTime(.001, t + d);
+    o.connect(gn); gn.connect(ctx.destination); o.start(t); o.stop(t + d + .02); } catch(_) {}
+}
+function playStart(){
+  const s = soundStyle;
+  if (s === 'HORN') { playTone(523,550,.36,'sawtooth',.55); playTone(784,800,.34,'sawtooth',.45); }
+  else if (s === 'SIREN') playTone(620,2100,.42,'sawtooth',.52);
+  else if (s === 'LASER') { playTone(2200,800,.16,'sawtooth',.52); setTimeout(() => playTone(850,2300,.22,'sine',.5), 140); }
+  else if (s === 'WHISTLE') { playTone(2280,2380,.15,'sine',.52); setTimeout(() => playTone(2640,2720,.2,'sine',.52), 180); }
+  else if (s === 'BELL') { playTone(1180,1170,.45,'triangle',.6); playTone(2360,2340,.4,'sine',.42); }
+  else if (s === 'ARCADE') { playTone(988,988,.1,'square',.42); setTimeout(() => playTone(1319,1319,.1,'square',.42), 100); setTimeout(() => playTone(1976,1976,.16,'square',.45), 200); }
+  else if (s === 'TURBO') { playTone(1650,1650,.09,'sawtooth',.5); setTimeout(() => playTone(1650,1650,.09,'sawtooth',.5), 130); setTimeout(() => playTone(2100,2100,.13,'sawtooth',.55), 260); }
+  else { playTone(880,880,.12,'triangle',.55); setTimeout(() => playTone(1318,1318,.26,'triangle',.55), 115); }
+}
+function cycleSound(){ soundStyle = STYLES[(STYLES.indexOf(soundStyle) + 1) % STYLES.length]; lsSet('mentem_style', soundStyle); playStart(); }
+function vibe(p){ try { if (navigator.vibrate) navigator.vibrate(p); } catch(_) {} }
+</script>
+</body>
+</html>

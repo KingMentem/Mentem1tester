@@ -22,6 +22,6 @@ dependencyResolutionManagement {
   }
 }
 
-rootProject.name = "QuizBuzzer"
+rootProject.name = "Mentem Vs"
 
 include(":app")

@@ -14,14 +14,27 @@ object RoomCodeUtil {
             for (intf in interfaces) {
                 if (!intf.isUp || intf.isLoopback) continue
                 val name = intf.name.lowercase()
-                val priority = when {
-                    name.startsWith("ap") || name.startsWith("swlan") -> 0 // Hotspot
-                    name.startsWith("wlan") -> 1 // Wi-Fi
-                    else -> 2
+                // Skip cellular data and VPN tunnels that cannot serve local LAN rooms
+                if (name.startsWith("rmnet") ||
+                    name.startsWith("ccmni") ||
+                    name.startsWith("pdp") ||
+                    name.startsWith("tun") ||
+                    name.startsWith("ppp") ||
+                    name.startsWith("dummy")
+                ) {
+                    continue
                 }
+
                 for (addr in intf.inetAddresses.toList()) {
-                    if (addr is Inet4Address && !addr.isLoopbackAddress) {
+                    if (addr is Inet4Address && !addr.isLoopbackAddress && !addr.isLinkLocalAddress) {
                         val host = addr.hostAddress ?: continue
+                        val priority = when {
+                            name.startsWith("ap") || name.startsWith("swlan") || name.startsWith("softap") -> 0
+                            name.startsWith("wlan") || name.startsWith("wifi") -> 1
+                            name.startsWith("eth") || name.startsWith("en") || name.startsWith("rndis") || name.startsWith("usb") -> 2
+                            addr.isSiteLocalAddress -> 3
+                            else -> 4
+                        }
                         candidates.add(priority to host)
                     }
                 }
@@ -32,42 +45,25 @@ object RoomCodeUtil {
         }
     }
 
-    fun ipToRoomCode(ip: String): String {
-        val parts = ip.split(".")
-        if (parts.size != 4) return ip
-        var packed = 0L
-        for (p in parts) {
-            val octet = p.toIntOrNull() ?: return ip
-            if (octet !in 0..255) return ip
-            packed = (packed shl 8) or octet.toLong()
-        }
-        return packed.toString(36).uppercase()
-    }
-
+    /**
+     * Parses an explicit manual IPv4 (or IPv4:port) fallback address.
+     */
     fun parseHostAndPort(rawInput: String): Pair<String, Int>? {
         val trimmed = rawInput.trim()
-        if (trimmed.isEmpty()) return null
+        if (trimmed.isEmpty() || !trimmed.contains('.')) return null
 
-        // Direct IPv4 or IPv4:port
-        if (trimmed.contains('.')) {
-            val parts = trimmed.split(":")
-            val host = parts[0].trim()
-            val port = parts.getOrNull(1)?.trim()?.toIntOrNull() ?: GameConstants.SERVER_PORT
-            val octets = host.split(".")
-            if (octets.size == 4 && octets.all { it.toIntOrNull() in 0..255 }) {
-                return host to port
-            }
-            return null
+        val parts = trimmed.split(":")
+        if (parts.size > 2) return null
+        val host = parts[0].trim()
+        val port = if (parts.size == 2) {
+            parts[1].trim().toIntOrNull()?.takeIf { it in 1..65535 } ?: return null
+        } else {
+            GameConstants.SERVER_PORT
         }
-
-        // Base36 Room Code -> IPv4
-        val cleanCode = trimmed.uppercase().replace(" ", "")
-        val packed = cleanCode.toLongOrNull(36) ?: return null
-        if (packed <= 0L || packed > 0xFFFFFFFFL) return null
-        val b1 = (packed shr 24) and 0xFF
-        val b2 = (packed shr 16) and 0xFF
-        val b3 = (packed shr 8) and 0xFF
-        val b4 = packed and 0xFF
-        return "$b1.$b2.$b3.$b4" to GameConstants.SERVER_PORT
+        val octets = host.split(".")
+        if (octets.size == 4 && octets.all { it.toIntOrNull() in 0..255 }) {
+            return host to port
+        }
+        return null
     }
 }

@@ -13,13 +13,15 @@ import java.io.FileOutputStream
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
 import kotlin.math.PI
+import kotlin.math.abs
 import kotlin.math.exp
 import kotlin.math.sin
+import kotlin.math.tanh
 
 /**
- * Multi-style, ultra-low-latency game-show buzzer sound engine.
- * Pre-generates 4 distinct start tones (Classic, Laser, Whistle, Horn) + Time's Up horn
- * into cacheDir WAVs loaded into SoundPool over USAGE_MEDIA (STREAM_MUSIC).
+ * High-impact, ultra-low-latency game-show buzzer sound engine.
+ * Synthesizes 8 studio-mastered, loudness-maximized buzzer sounds + loud Time's Up horn
+ * using soft-clip harmonic mastering so tones punch clearly through phone speakers.
  */
 class BuzzerSoundEngine(private val context: Context) {
 
@@ -38,16 +40,23 @@ class BuzzerSoundEngine(private val context: Context) {
         .build()
 
     private val classicSamples: ShortArray by lazy { generateClassicSamples() }
+    private val hornSamples: ShortArray by lazy { generateHornSamples() }
+    private val sirenSamples: ShortArray by lazy { generateSirenSamples() }
     private val laserSamples: ShortArray by lazy { generateLaserSamples() }
     private val whistleSamples: ShortArray by lazy { generateWhistleSamples() }
-    private val hornSamples: ShortArray by lazy { generateHornSamples() }
+    private val bellSamples: ShortArray by lazy { generateBellSamples() }
+    private val arcadeSamples: ShortArray by lazy { generateArcadeSamples() }
+    private val turboSamples: ShortArray by lazy { generateTurboSamples() }
     private val timeUpSamples: ShortArray by lazy { generateTimeUpSamples() }
+    private val warningBeepSamples: ShortArray by lazy { generateCountdownWarningSamples() }
 
     private val soundIds = mutableMapOf<BuzzerSoundStyle, Int>()
     private val loadedFlags = mutableMapOf<Int, Boolean>()
 
     @Volatile
     private var timeUpSoundId: Int = 0
+    @Volatile
+    private var warningBeepSoundId: Int = 0
 
     init {
         soundPool.setOnLoadCompleteListener { _, sampleId, status ->
@@ -58,17 +67,23 @@ class BuzzerSoundEngine(private val context: Context) {
         Thread {
             try {
                 val styleSamples = mapOf(
-                    BuzzerSoundStyle.CLASSIC to ("buzzer_classic_v3.wav" to classicSamples),
-                    BuzzerSoundStyle.LASER to ("buzzer_laser_v3.wav" to laserSamples),
-                    BuzzerSoundStyle.WHISTLE to ("buzzer_whistle_v3.wav" to whistleSamples),
-                    BuzzerSoundStyle.HORN to ("buzzer_horn_v3.wav" to hornSamples)
+                    BuzzerSoundStyle.CLASSIC to ("buzzer_classic_v4.wav" to classicSamples),
+                    BuzzerSoundStyle.HORN to ("buzzer_horn_v4.wav" to hornSamples),
+                    BuzzerSoundStyle.SIREN to ("buzzer_siren_v4.wav" to sirenSamples),
+                    BuzzerSoundStyle.LASER to ("buzzer_laser_v4.wav" to laserSamples),
+                    BuzzerSoundStyle.WHISTLE to ("buzzer_whistle_v4.wav" to whistleSamples),
+                    BuzzerSoundStyle.BELL to ("buzzer_bell_v4.wav" to bellSamples),
+                    BuzzerSoundStyle.ARCADE to ("buzzer_arcade_v4.wav" to arcadeSamples),
+                    BuzzerSoundStyle.TURBO to ("buzzer_turbo_v4.wav" to turboSamples)
                 )
                 for ((style, pair) in styleSamples) {
                     val file = writeWavToCache(pair.first, pair.second)
                     soundIds[style] = soundPool.load(file.absolutePath, 1)
                 }
-                val timeUpFile = writeWavToCache("buzzer_timeup_v3.wav", timeUpSamples)
+                val timeUpFile = writeWavToCache("buzzer_timeup_v4.wav", timeUpSamples)
                 timeUpSoundId = soundPool.load(timeUpFile.absolutePath, 1)
+                val warnFile = writeWavToCache("buzzer_warn_v4.wav", warningBeepSamples)
+                warningBeepSoundId = soundPool.load(warnFile.absolutePath, 1)
             } catch (_: Throwable) {
             }
         }.start()
@@ -90,9 +105,13 @@ class BuzzerSoundEngine(private val context: Context) {
         }
         val fallback = when (style) {
             BuzzerSoundStyle.CLASSIC -> classicSamples
+            BuzzerSoundStyle.HORN -> hornSamples
+            BuzzerSoundStyle.SIREN -> sirenSamples
             BuzzerSoundStyle.LASER -> laserSamples
             BuzzerSoundStyle.WHISTLE -> whistleSamples
-            BuzzerSoundStyle.HORN -> hornSamples
+            BuzzerSoundStyle.BELL -> bellSamples
+            BuzzerSoundStyle.ARCADE -> arcadeSamples
+            BuzzerSoundStyle.TURBO -> turboSamples
         }
         playStreamFallbackAsync(fallback)
     }
@@ -104,6 +123,15 @@ class BuzzerSoundEngine(private val context: Context) {
             if (streamId != 0) return
         }
         playStreamFallbackAsync(timeUpSamples)
+    }
+
+    fun playCountdownWarningBeep() {
+        val id = warningBeepSoundId
+        if (id != 0 && loadedFlags[id] == true) {
+            val streamId = soundPool.play(id, 0.92f, 0.92f, 1, 0, 1f)
+            if (streamId != 0) return
+        }
+        playStreamFallbackAsync(warningBeepSamples)
     }
 
     fun release() {
@@ -188,144 +216,245 @@ class BuzzerSoundEngine(private val context: Context) {
         return file
     }
 
-    /** 1. Classic bright studio quiz chime (A5 -> E6) */
+    /** 1. Classic loud studio quiz chime (A5 -> E6 with rich speaker harmonics) */
     private fun generateClassicSamples(): ShortArray {
-        val totalSamples = (SAMPLE_RATE * 0.50).toInt()
-        val out = ShortArray(totalSamples)
-        val split = (SAMPLE_RATE * 0.11).toInt()
+        val totalSamples = (SAMPLE_RATE * 0.54).toInt()
+        val raw = DoubleArray(totalSamples)
+        val split = (SAMPLE_RATE * 0.12).toInt()
 
         for (i in 0 until totalSamples) {
             val t = i.toDouble() / SAMPLE_RATE
             val wave: Double
             val env: Double
             if (i < split) {
-                val attack = (i.toDouble() / (SAMPLE_RATE * 0.006)).coerceAtMost(1.0)
-                env = attack * exp(-t * 4.2)
-                wave = 0.60 * sin(2.0 * PI * 880.0 * t) +
-                    0.30 * sin(2.0 * PI * 1760.0 * t) +
-                    0.10 * sin(2.0 * PI * 2640.0 * t)
+                val attack = (i.toDouble() / (SAMPLE_RATE * 0.004)).coerceAtMost(1.0)
+                env = attack * exp(-t * 2.2)
+                wave = 0.65 * sin(2.0 * PI * 880.0 * t) +
+                    0.45 * sin(2.0 * PI * 1760.0 * t) +
+                    0.28 * sin(2.0 * PI * 2640.0 * t)
             } else {
                 val t2 = (i - split).toDouble() / SAMPLE_RATE
-                val attack = (t2 / 0.006).coerceAtMost(1.0)
-                env = attack * exp(-t2 * 4.8)
-                wave = 0.52 * sin(2.0 * PI * 1318.5 * t) +
-                    0.32 * sin(2.0 * PI * 1975.5 * t) +
-                    0.16 * sin(2.0 * PI * 2637.0 * t)
+                val attack = (t2 / 0.004).coerceAtMost(1.0)
+                env = attack * exp(-t2 * 2.8)
+                wave = 0.60 * sin(2.0 * PI * 1318.5 * t) +
+                    0.42 * sin(2.0 * PI * 1975.5 * t) +
+                    0.30 * sin(2.0 * PI * 2637.0 * t)
             }
-            out[i] = toSample(wave * env)
+            raw[i] = wave * env
         }
-        return out
+        return masterLoud(raw, drive = 2.6)
     }
 
-    /** 2. Futuristic Cosmic Laser Ping (fast sweep + crystalline ping) */
+    /** 2. Loud Stadium Challenge Brass Fanfare */
+    private fun generateHornSamples(): ShortArray {
+        val totalSamples = (SAMPLE_RATE * 0.56).toInt()
+        val raw = DoubleArray(totalSamples)
+        for (i in 0 until totalSamples) {
+            val t = i.toDouble() / SAMPLE_RATE
+            val attack = (i / (SAMPLE_RATE * 0.006)).coerceAtMost(1.0)
+            val tail = ((totalSamples - i) / (SAMPLE_RATE * 0.045)).coerceAtMost(1.0)
+            val env = attack * tail
+            val wave = 0.50 * buzzerHornSample(523.25, t) +
+                0.45 * buzzerHornSample(783.99, t) +
+                0.40 * buzzerHornSample(1046.5, t)
+            raw[i] = wave * env
+        }
+        return masterLoud(raw, drive = 2.9)
+    }
+
+    /** 3. High-energy Rising Competition Siren */
+    private fun generateSirenSamples(): ShortArray {
+        val totalSamples = (SAMPLE_RATE * 0.58).toInt()
+        val raw = DoubleArray(totalSamples)
+        var phase = 0.0
+        for (i in 0 until totalSamples) {
+            val p = i.toDouble() / totalSamples
+            val freq = 620.0 + p * 1550.0 + 120.0 * sin(2.0 * PI * 16.0 * p)
+            phase += 2.0 * PI * freq / SAMPLE_RATE
+            val attack = (i / (SAMPLE_RATE * 0.005)).coerceAtMost(1.0)
+            val tail = ((totalSamples - i) / (SAMPLE_RATE * 0.04)).coerceAtMost(1.0)
+            val wave = 0.72 * sin(phase) + 0.42 * sin(phase * 2.0) + 0.25 * sin(phase * 3.0)
+            raw[i] = wave * attack * tail
+        }
+        return masterLoud(raw, drive = 2.7)
+    }
+
+    /** 4. Punchy Cosmic Laser Ping */
     private fun generateLaserSamples(): ShortArray {
-        val totalSamples = (SAMPLE_RATE * 0.42).toInt()
-        val out = ShortArray(totalSamples)
+        val totalSamples = (SAMPLE_RATE * 0.48).toInt()
+        val raw = DoubleArray(totalSamples)
         var phase = 0.0
         for (i in 0 until totalSamples) {
             val progress = i.toDouble() / totalSamples
-            val freq = if (progress < 0.35) {
-                1800.0 - (progress / 0.35) * 1150.0
+            val freq = if (progress < 0.32) {
+                2350.0 - (progress / 0.32) * 1500.0
             } else {
-                650.0 + ((progress - 0.35) / 0.65) * 1250.0
+                850.0 + ((progress - 0.32) / 0.68) * 1600.0
             }
             phase += 2.0 * PI * freq / SAMPLE_RATE
-            val attack = (i.toDouble() / (SAMPLE_RATE * 0.005)).coerceAtMost(1.0)
-            val env = attack * exp(-progress * 3.4)
-            val wave = 0.72 * sin(phase) + 0.28 * sin(phase * 2.0)
-            out[i] = toSample(wave * env)
+            val attack = (i.toDouble() / (SAMPLE_RATE * 0.004)).coerceAtMost(1.0)
+            val env = attack * exp(-progress * 2.0)
+            val wave = 0.75 * sin(phase) + 0.45 * sin(phase * 2.0)
+            raw[i] = wave * env
         }
-        return out
+        return masterLoud(raw, drive = 2.8)
     }
 
-    /** 3. Crisp Referee Double-Whistle Chirp */
+    /** 5. Piercing Referee Double-Whistle Chirp */
     private fun generateWhistleSamples(): ShortArray {
-        val totalSamples = (SAMPLE_RATE * 0.42).toInt()
-        val out = ShortArray(totalSamples)
-        val pulse1 = (SAMPLE_RATE * 0.14).toInt()
-        val gap = (SAMPLE_RATE * 0.19).toInt()
+        val totalSamples = (SAMPLE_RATE * 0.50).toInt()
+        val raw = DoubleArray(totalSamples)
+        val pulse1 = (SAMPLE_RATE * 0.17).toInt()
+        val gap = (SAMPLE_RATE * 0.22).toInt()
         for (i in 0 until totalSamples) {
             val t = i.toDouble() / SAMPLE_RATE
-            val sig = when {
+            val trill = 1.0 + 0.03 * sin(2.0 * PI * 42.0 * t)
+            raw[i] = when {
                 i < pulse1 -> {
-                    val env = (i / (SAMPLE_RATE * 0.008)).coerceAtMost(1.0) *
-                        ((pulse1 - i) / (SAMPLE_RATE * 0.02)).coerceAtMost(1.0)
-                    (0.8 * sin(2.0 * PI * 2150.0 * t) + 0.2 * sin(2.0 * PI * 4300.0 * t)) * env
+                    val env = (i / (SAMPLE_RATE * 0.006)).coerceAtMost(1.0) *
+                        ((pulse1 - i) / (SAMPLE_RATE * 0.015)).coerceAtMost(1.0)
+                    (0.8 * sin(2.0 * PI * 2280.0 * trill * t) + 0.45 * sin(2.0 * PI * 3420.0 * t)) * env
                 }
                 i < gap -> 0.0
                 else -> {
                     val localI = i - gap
                     val rem = totalSamples - i
-                    val env = (localI / (SAMPLE_RATE * 0.008)).coerceAtMost(1.0) *
-                        (rem / (SAMPLE_RATE * 0.035)).coerceAtMost(1.0)
-                    (0.8 * sin(2.0 * PI * 2480.0 * t) + 0.2 * sin(2.0 * PI * 4960.0 * t)) * env
+                    val env = (localI / (SAMPLE_RATE * 0.006)).coerceAtMost(1.0) *
+                        (rem / (SAMPLE_RATE * 0.03)).coerceAtMost(1.0)
+                    (0.8 * sin(2.0 * PI * 2640.0 * trill * t) + 0.45 * sin(2.0 * PI * 3960.0 * t)) * env
                 }
             }
-            out[i] = toSample(sig)
         }
-        return out
+        return masterLoud(raw, drive = 2.8)
     }
 
-    /** 4. Punchy Challenge Horn Fanfare (C5 + G5 + C6 brass chord) */
-    private fun generateHornSamples(): ShortArray {
-        val totalSamples = (SAMPLE_RATE * 0.46).toInt()
-        val out = ShortArray(totalSamples)
+    /** 6. Metallic Boxing / Stage Ring Bell */
+    private fun generateBellSamples(): ShortArray {
+        val totalSamples = (SAMPLE_RATE * 0.62).toInt()
+        val raw = DoubleArray(totalSamples)
         for (i in 0 until totalSamples) {
             val t = i.toDouble() / SAMPLE_RATE
-            val progress = i.toDouble() / totalSamples
-            val attack = (i / (SAMPLE_RATE * 0.01)).coerceAtMost(1.0)
-            val env = attack * (1.0 - (progress * 0.65)).coerceAtLeast(0.1) *
-                ((totalSamples - i) / (SAMPLE_RATE * 0.04)).coerceAtMost(1.0)
-            val wave = (
-                0.45 * buzzerHornSample(523.25, t) +
-                    0.35 * buzzerHornSample(783.99, t) +
-                    0.20 * buzzerHornSample(1046.5, t)
-                )
-            out[i] = toSample(wave * env)
+            val attack = (i / (SAMPLE_RATE * 0.002)).coerceAtMost(1.0)
+            val env = attack * exp(-t * 3.1)
+            val wave = 0.55 * sin(2.0 * PI * 1180.0 * t) +
+                0.45 * sin(2.0 * PI * 2360.0 * t) +
+                0.38 * sin(2.0 * PI * 3190.0 * t) +
+                0.30 * sin(2.0 * PI * 4130.0 * t)
+            raw[i] = wave * env
         }
-        return out
+        return masterLoud(raw, drive = 3.0)
+    }
+
+    /** 7. Fast Ascending 3-Note Arcade Power-Up */
+    private fun generateArcadeSamples(): ShortArray {
+        val totalSamples = (SAMPLE_RATE * 0.45).toInt()
+        val raw = DoubleArray(totalSamples)
+        val noteLen = totalSamples / 3
+        val freqs = doubleArrayOf(987.77, 1318.51, 1975.53)
+        for (i in 0 until totalSamples) {
+            val noteIdx = (i / noteLen).coerceAtMost(2)
+            val localI = i - noteIdx * noteLen
+            val t = i.toDouble() / SAMPLE_RATE
+            val f = freqs[noteIdx]
+            val env = (localI / (SAMPLE_RATE * 0.004)).coerceAtMost(1.0) *
+                ((noteLen - localI) / (SAMPLE_RATE * 0.015)).coerceAtLeast(0.25).coerceAtMost(1.0)
+            val squareApprox = sin(2.0 * PI * f * t) +
+                0.35 * sin(2.0 * PI * f * 3.0 * t) +
+                0.20 * sin(2.0 * PI * f * 5.0 * t)
+            raw[i] = squareApprox * env
+        }
+        return masterLoud(raw, drive = 2.6)
+    }
+
+    /** 8. Urgent Triple-Pulse Turbo Alert */
+    private fun generateTurboSamples(): ShortArray {
+        val totalSamples = (SAMPLE_RATE * 0.48).toInt()
+        val raw = DoubleArray(totalSamples)
+        val seg = totalSamples / 3
+        for (i in 0 until totalSamples) {
+            val local = i % seg
+            val pulseEnd = (seg * 0.72).toInt()
+            if (local >= pulseEnd) {
+                raw[i] = 0.0
+            } else {
+                val t = i.toDouble() / SAMPLE_RATE
+                val env = (local / (SAMPLE_RATE * 0.004)).coerceAtMost(1.0) *
+                    ((pulseEnd - local) / (SAMPLE_RATE * 0.01)).coerceAtMost(1.0)
+                val pitch = if (i / seg == 2) 2100.0 else 1650.0
+                raw[i] = (0.75 * sin(2.0 * PI * pitch * t) + 0.45 * sin(2.0 * PI * pitch * 1.5 * t)) * env
+            }
+        }
+        return masterLoud(raw, drive = 2.9)
     }
 
     /** Loud, unmistakable double-pulse descending buzzer horn when time expires. */
     private fun generateTimeUpSamples(): ShortArray {
-        val totalSamples = (SAMPLE_RATE * 0.64).toInt()
-        val out = ShortArray(totalSamples)
-        val pulse1End = (SAMPLE_RATE * 0.23).toInt()
-        val gapEnd = (SAMPLE_RATE * 0.29).toInt()
+        val totalSamples = (SAMPLE_RATE * 0.68).toInt()
+        val raw = DoubleArray(totalSamples)
+        val pulse1End = (SAMPLE_RATE * 0.25).toInt()
+        val gapEnd = (SAMPLE_RATE * 0.31).toInt()
 
         for (i in 0 until totalSamples) {
             val t = i.toDouble() / SAMPLE_RATE
-            val signal = when {
+            raw[i] = when {
                 i < pulse1End -> {
                     val localT = i.toDouble() / SAMPLE_RATE
-                    val env = (localT / 0.008).coerceAtMost(1.0) *
-                        ((pulse1End - i).toDouble() / (SAMPLE_RATE * 0.025)).coerceAtMost(1.0)
+                    val env = (localT / 0.006).coerceAtMost(1.0) *
+                        ((pulse1End - i).toDouble() / (SAMPLE_RATE * 0.02)).coerceAtMost(1.0)
                     buzzerHornSample(415.3, t) * env
                 }
                 i < gapEnd -> 0.0
                 else -> {
                     val localT = (i - gapEnd).toDouble() / SAMPLE_RATE
-                    val rem = (totalSamples - i).toDouble() / (SAMPLE_RATE * 0.05)
-                    val env = (localT / 0.008).coerceAtMost(1.0) * rem.coerceAtMost(1.0)
+                    val rem = (totalSamples - i).toDouble() / (SAMPLE_RATE * 0.045)
+                    val env = (localT / 0.006).coerceAtMost(1.0) * rem.coerceAtMost(1.0)
                     buzzerHornSample(293.66, t) * env
                 }
             }
-            out[i] = toSample(signal)
         }
-        return out
+        return masterLoud(raw, drive = 3.0)
     }
 
-    private fun toSample(signal: Double): Short {
-        return (signal * Short.MAX_VALUE * 0.96).toInt()
-            .coerceIn(Short.MIN_VALUE.toInt(), Short.MAX_VALUE.toInt())
-            .toShort()
+    /** Short crisp high-clarity countdown warning tick for the final 2 seconds. */
+    private fun generateCountdownWarningSamples(): ShortArray {
+        val totalSamples = (SAMPLE_RATE * 0.11).toInt()
+        val raw = DoubleArray(totalSamples)
+        for (i in 0 until totalSamples) {
+            val t = i.toDouble() / SAMPLE_RATE
+            val attack = (i / (SAMPLE_RATE * 0.003)).coerceAtMost(1.0)
+            val env = attack * exp(-t * 24.0)
+            val wave = 0.72 * sin(2.0 * PI * 1480.0 * t) + 0.35 * sin(2.0 * PI * 2960.0 * t)
+            raw[i] = wave * env
+        }
+        return masterLoud(raw, drive = 2.4)
+    }
+
+    /**
+     * Soft-clip saturating loudness maximizer + full-scale normalization.
+     * Boosts perceived RMS volume significantly without harsh digital clipping.
+     */
+    private fun masterLoud(raw: DoubleArray, drive: Double): ShortArray {
+        val shaped = DoubleArray(raw.size)
+        var peak = 0.0001
+        for (i in raw.indices) {
+            val s = tanh(raw[i] * drive)
+            shaped[i] = s
+            val a = abs(s)
+            if (a > peak) peak = a
+        }
+        val gain = (Short.MAX_VALUE * 0.99) / peak
+        return ShortArray(raw.size) { idx ->
+            (shaped[idx] * gain).toInt()
+                .coerceIn(Short.MIN_VALUE.toInt(), Short.MAX_VALUE.toInt())
+                .toShort()
+        }
     }
 
     private fun buzzerHornSample(freq: Double, t: Double): Double {
         val f1 = sin(2.0 * PI * freq * t)
-        val f2 = 0.55 * sin(2.0 * PI * (freq * 2.0) * t)
-        val f3 = 0.40 * sin(2.0 * PI * (freq * 3.0) * t)
-        val f4 = 0.25 * sin(2.0 * PI * (freq * 4.0) * t)
+        val f2 = 0.60 * sin(2.0 * PI * (freq * 2.0) * t)
+        val f3 = 0.45 * sin(2.0 * PI * (freq * 3.0) * t)
+        val f4 = 0.30 * sin(2.0 * PI * (freq * 4.0) * t)
         return (f1 + f2 + f3 + f4) / 2.2
     }
 }
